@@ -1,0 +1,20 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: incident-assistant
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: incident-assistant
+  template:
+    metadata:
+      labels:
+        app: incident-assistant
+    spec:
+      containers:
+        - name: incident-assistant
+          image: incident-assistant:latest
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 8000
