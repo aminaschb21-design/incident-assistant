@@ -1,0 +1,17 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: incident-assistant
+  labels:
+    release: monitoring
+spec:
+  groups:
+    - name: incident-assistant
+      rules:
+        - alert: HighErrorRate
+          expr: sum(rate(http_requests_total{service="incident-assistant",status="5xx"}[2m])) > 0.1
+          for: 30s
+          labels:
+            severity: critical
+          annotations:
+            summary: "The app is returning too many server errors"

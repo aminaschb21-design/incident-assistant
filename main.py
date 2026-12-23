@@ -1,5 +1,5 @@
 from prometheus_fastapi_instrumentator import Instrumentator
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 
 app = FastAPI()
 Instrumentator().instrument(app).expose(app)
@@ -23,3 +23,7 @@ def list_incidents():
             "severity": "medium",
         },
     ]
+
+@app.get("/simulate-error")
+def simulate_error():
+    raise HTTPException(status_code=500, detail="Simulated failure")
