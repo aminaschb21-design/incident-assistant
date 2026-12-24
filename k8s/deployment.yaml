@@ -14,7 +14,7 @@ spec:
     spec:
       containers:
         - name: incident-assistant
-          image: incident-assistant:v3
+          image: incident-assistant:v4
           imagePullPolicy: Never
           ports:
             - containerPort: 8000
