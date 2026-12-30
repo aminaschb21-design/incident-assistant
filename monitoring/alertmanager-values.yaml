@@ -1,0 +1,18 @@
+alertmanager:
+  config:
+    route:
+      receiver: "null"
+      group_by: ["alertname"]
+      group_wait: 30s
+      group_interval: 5m
+      repeat_interval: 12h
+      routes:
+        - receiver: incident-assistant
+          matchers:
+            - alertname="HighErrorRate"
+    receivers:
+      - name: "null"
+      - name: incident-assistant
+        webhook_configs:
+          - url: http://incident-assistant.default:8000/alert
+            send_resolved: false

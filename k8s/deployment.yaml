@@ -3,7 +3,7 @@ kind: Deployment
 metadata:
   name: incident-assistant
 spec:
-  replicas: 2
+  replicas: 1
   selector:
     matchLabels:
       app: incident-assistant
@@ -14,8 +14,13 @@ spec:
     spec:
       containers:
         - name: incident-assistant
-          image: incident-assistant:v4
+          image: incident-assistant:v5
           imagePullPolicy: Never
+          env:
+            - name: OLLAMA_URL
+              value: http://host.minikube.internal:11434
+            - name: LOKI_URL
+              value: http://loki.monitoring:3100
           ports:
             - containerPort: 8000
           livenessProbe:

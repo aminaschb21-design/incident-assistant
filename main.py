@@ -2,12 +2,13 @@ from prometheus_fastapi_instrumentator import Instrumentator
 from fastapi import FastAPI, HTTPException
 import logging
 import requests
+import os
 
 app = FastAPI()
 logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
 logger = logging.getLogger("incident-assistant")
-OLLAMA_URL = "http://localhost:11434/api/generate"
-LOKI_URL = "http://localhost:3100/loki/api/v1/query_range"
+OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434") + "/api/generate"
+LOKI_URL = os.getenv("LOKI_URL", "http://localhost:3100") + "/loki/api/v1/query_range"
 
 
 def ask_ollama(question: str) -> str:
