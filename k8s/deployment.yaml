@@ -14,7 +14,7 @@ spec:
     spec:
       containers:
         - name: incident-assistant
-          image: incident-assistant:v5
+          image: incident-assistant:v6
           imagePullPolicy: Never
           env:
             - name: OLLAMA_URL

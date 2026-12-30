@@ -23,7 +23,7 @@ def ask_ollama(question: str) -> str:
 def get_error_logs() -> list[str]:
     response = requests.get(
         LOKI_URL,
-        params={"query": '{app="incident-assistant"} |= "ERROR"', "since": "168h", "limit": 20},
+        params={"query": '{app="incident-assistant"} |= "ERROR"', "since": "10m", "limit": 20},
         timeout=10,
     )
     response.raise_for_status()
