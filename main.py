@@ -6,6 +6,8 @@ import psycopg
 from psycopg.rows import dict_row
 from contextlib import asynccontextmanager
 import os
+import html
+from fastapi.responses import HTMLResponse
 
 def get_db():
     return psycopg.connect(
@@ -77,6 +79,67 @@ def health():
 def list_incidents():
     with get_db() as conn:
         return conn.execute("SELECT * FROM incidents ORDER BY id").fetchall()
+
+
+PAGE_STYLE = """
+body { margin: 0; font-family: system-ui, sans-serif; background: #f6f7f9; color: #16191f; }
+main { max-width: 760px; margin: 0 auto; padding: 40px 20px; }
+h1 { margin: 0 0 4px; font-size: 28px; }
+.subtitle { margin: 0 0 28px; color: #5b6472; }
+.card { background: #fff; border: 1px solid #e4e7ec; border-radius: 12px; padding: 20px 24px; margin-bottom: 16px; }
+.top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+h2 { margin: 0; font-size: 18px; }
+.time { margin: 4px 0 12px; font-size: 13px; color: #5b6472; }
+.explanation { margin: 0; line-height: 1.55; }
+.tag { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; text-transform: uppercase; }
+.high { background: #fdebdd; color: #9a3b00; }
+.medium { background: #fff4cc; color: #7a5a00; }
+.low { background: #e3f4e8; color: #1f6b3a; }
+.empty { color: #5b6472; }
+"""
+
+
+@app.get("/incidents/page", response_class=HTMLResponse)
+def incidents_page():
+    with get_db() as conn:
+        incidents = conn.execute("SELECT * FROM incidents ORDER BY id DESC").fetchall()
+
+    cards = ""
+    for incident in incidents:
+        title = html.escape(incident["title"])
+        severity = html.escape(incident["severity"])
+        explanation = html.escape(incident["explanation"] or "No explanation.")
+        time = incident["created_at"].strftime("%d %b %Y, %H:%M UTC")
+        cards += f"""
+        <article class="card">
+            <div class="top">
+                <h2>#{incident["id"]} {title}</h2>
+                <span class="tag {severity}">{severity}</span>
+            </div>
+            <p class="time">{time}</p>
+            <p class="explanation">{explanation}</p>
+        </article>
+        """
+
+    if not incidents:
+        cards = '<p class="empty">No incidents yet.</p>'
+
+    return f"""<!doctype html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Incidents</title>
+    <style>{PAGE_STYLE}</style>
+</head>
+<body>
+    <main>
+        <h1>Incidents</h1>
+        <p class="subtitle">Alerts explained by AI, newest first</p>
+        {cards}
+    </main>
+</body>
+</html>"""
 
 @app.get("/simulate-error")
 def simulate_error():
