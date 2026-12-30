@@ -2,9 +2,39 @@ from prometheus_fastapi_instrumentator import Instrumentator
 from fastapi import FastAPI, HTTPException
 import logging
 import requests
+import psycopg
+from psycopg.rows import dict_row
+from contextlib import asynccontextmanager
 import os
 
-app = FastAPI()
+def get_db():
+    return psycopg.connect(
+        host=os.getenv("POSTGRES_HOST", "localhost"),
+        user=os.getenv("POSTGRES_USER"),
+        password=os.getenv("POSTGRES_PASSWORD"),
+        dbname=os.getenv("POSTGRES_DB"),
+        row_factory=dict_row,
+    )
+
+
+@asynccontextmanager
+async def lifespan(app):
+    with get_db() as conn:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS incidents (
+                id SERIAL PRIMARY KEY,
+                title TEXT NOT NULL,
+                severity TEXT NOT NULL,
+                explanation TEXT,
+                created_at TIMESTAMPTZ DEFAULT now()
+            )
+        """)
+    yield
+
+
+app = FastAPI(lifespan=lifespan)
+
+
 logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
 logger = logging.getLogger("incident-assistant")
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434") + "/api/generate"
@@ -41,15 +71,12 @@ Instrumentator().instrument(app).expose(app)
 def health():
     return {"status": "ok"}
 
-INCIDENTS = [
-    {"id": 1, "title": "Database connection timeout", "severity": "high"},
-    {"id": 2, "title": "Login page loading slowly", "severity": "medium"},
-]
 
 
 @app.get("/incidents")
 def list_incidents():
-    return INCIDENTS
+    with get_db() as conn:
+        return conn.execute("SELECT * FROM incidents ORDER BY id").fetchall()
 
 @app.get("/simulate-error")
 def simulate_error():
@@ -71,10 +98,9 @@ def receive_alert(payload: dict):
         )        
         explanation = ask_ollama(question)
         logger.warning(f"AI explanation: {explanation}")
-        INCIDENTS.append({
-            "id": len(INCIDENTS) + 1,
-            "title": name,
-            "severity": "high",
-            "explanation": explanation,
-        })
+        with get_db() as conn:
+            conn.execute(
+                "INSERT INTO incidents (title, severity, explanation) VALUES (%s, %s, %s)",
+                (name, "high", explanation),
+            )
     return {"received": True}
